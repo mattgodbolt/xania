@@ -138,11 +138,15 @@ void spell_psy_tornado(int sn, int level, Char *ch, const SpellTarget &spell_tar
             nullptr, victim, To::Vict);
 
         tornado_dam(ch, victim, ch->level);
-        tornado_mental(ch, victim, ch->level);
+        // The blast may have killed the victim: extract_char() has taken it out of its room and it's freed at the end
+        // of the pulse. Blowing it into another room would leave that room listing it after it's freed.
+        const bool victim_survived = victim->in_room != nullptr;
+        if (victim_survived)
+            tornado_mental(ch, victim, ch->level);
         ch->send_line("Your mighty blast spirals out of control, forming a towering tornado of psychic energy!");
         act("$n's psychic blast spirals into a |Rhuge|w tornado of energy!", ch, nullptr, victim, To::Room);
 
-        if (!check_enum_bit(victim->act, CharActFlag::Aggressive)) {
+        if (victim_survived && !check_enum_bit(victim->act, CharActFlag::Aggressive)) {
             if (number_percent() > 75)
                 tornado_teleport(ch, victim);
         }
