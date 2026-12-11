@@ -157,6 +157,7 @@ void Bans::save() {
     bool found = false;
     if ((fp = dependencies_->open_write()) == nullptr) {
         perror("Error opening ban file for write");
+        return;
     }
     for (auto &&ban : bans_) {
         if (check_enum_bit(ban->ban_flags_, BanFlag::Permanent)) {
