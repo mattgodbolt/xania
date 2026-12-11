@@ -531,7 +531,7 @@ void one_hit(Char *ch, Char *victim, const skill_type *opt_skill) {
         dam = ch->damage.roll();
 
     else {
-        if (weapon_skill != -1)
+        if (wielding_skill_num != -1)
             check_improve(ch, wielding_skill_num, true, 5);
         if (wield != nullptr) {
             dam = dice(wield->value[1], wield->value[2]) * weapon_skill / 100;

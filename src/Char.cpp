@@ -213,7 +213,7 @@ bool Char::is_inside() const { return in_room && in_room->is_inside(); }
 int Char::get_skill(int skill_number) const {
     int skill;
 
-    if (skill_number < -1 || skill_number > MAX_SKILL) {
+    if (skill_number < -1 || skill_number >= MAX_SKILL) {
         mud_.logger().bug("Bad sn {} in get_skill.", skill_number);
         return 0;
     }
