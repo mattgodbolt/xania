@@ -86,12 +86,12 @@ bool char_can_clone_obj(Char *ch, Object *obj) { return ch->get_trust() >= obj->
 void do_permit(Char *ch, ArgParser args) {
     if (ch->is_npc())
         return;
-    if (args.empty()) {
+    auto set_permit = true;
+    auto player = args.shift();
+    if (player.empty()) {
         ch->send_line("Permit whom?");
         return;
     }
-    auto set_permit = true;
-    auto player = args.shift();
     if (player[0] == '-') {
         player.remove_prefix(1);
         set_permit = false;
