@@ -194,8 +194,9 @@ void obj_update() {
  * -- Furey
  */
 void aggr_update() {
-    for (auto &&uch : char_list) {
-        auto *wch = uch.get();
+    // By index up to the starting size: the body can create a mob, and adding it may reallocate char_list.
+    for (size_t i = 0, n = char_list.size(); i < n; ++i) {
+        auto *wch = char_list[i].get();
         // Skip mobs that are no longer in the world, they're pending garbage collection.
         if (!wch || !wch->in_room) {
             continue;
@@ -236,8 +237,9 @@ void count_update(Mud &mud) {
  */
 void mobile_update() {
     /* Examine all mobs. */
-    for (auto &&uch : char_list) {
-        auto *ch = uch.get();
+    // By index up to the starting size: the body can create a mob, and adding it may reallocate char_list.
+    for (size_t i = 0, n = char_list.size(); i < n; ++i) {
+        auto *ch = char_list[i].get();
         if (ch->is_pc() || !ch->in_room || ch->is_aff_charm())
             continue;
 
@@ -658,8 +660,9 @@ void char_update() {
     if (save_number == save_every_n)
         save_number = 0;
 
-    for (auto &&uch : char_list) {
-        auto *ch = uch.get();
+    // By index up to the starting size: the body can create a mob, and adding it may reallocate char_list.
+    for (size_t i = 0, n = char_list.size(); i < n; ++i) {
+        auto *ch = char_list[i].get();
         if (ch->idle_timer_ticks > MaxIdleTicks)
             ch_quit = ch;
 

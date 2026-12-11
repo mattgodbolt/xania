@@ -396,8 +396,9 @@ void do_mpforce(Char *ch, ArgParser args) {
     auto target = args.shift();
     auto &interpreter = ch->mud_.interpreter();
     if (matches(target, "all")) {
-        for (auto &&uch : char_list) {
-            auto *vch = uch.get();
+        // By index up to the starting size: the body can create a mob, and adding it may reallocate char_list.
+        for (size_t i = 0, n = char_list.size(); i < n; ++i) {
+            auto *vch = char_list[i].get();
             if (vch->in_room == ch->in_room && vch->get_trust() < ch->get_trust() && ch->can_see(*vch)) {
                 interpreter.interpret(vch, args.remaining());
             }

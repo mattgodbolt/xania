@@ -103,8 +103,9 @@ void lose_level(Char *ch);
  * Called periodically by update_handler.
  */
 void violence_update() {
-    for (auto &&uch : char_list) {
-        auto *ch = uch.get();
+    // By index up to the starting size: the body can create a mob, and adding it may reallocate char_list.
+    for (size_t i = 0, n = char_list.size(); i < n; ++i) {
+        auto *ch = char_list[i].get();
         auto *victim = ch->fighting;
         if (!victim || ch->in_room == nullptr)
             continue;
