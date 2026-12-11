@@ -34,6 +34,16 @@ private:
     test::MemFile &file_;
 };
 
+// A ban file that can't be opened for writing (a read-only directory, say). Like fclose, close() mustn't be
+// given a null FILE*, so it fails the test if it is.
+class UnwritableDependencies : public Bans::Dependencies {
+public:
+    FILE *open_read() override { return nullptr; }
+    FILE *open_write() override { return nullptr; }
+    void close(FILE *fp) override { CHECK(fp != nullptr); }
+    void unlink() override {}
+};
+
 void assert_ban_site_result(const Descriptor &desc, const bool result, const bool expected_result,
                             std::string_view expected_output, test::MemFile &file,
                             std::string_view expected_file_body) {
@@ -180,6 +190,27 @@ straylight.net 95 AF
             const auto result = bans.ban_site(&admin, args, true);
 
             assert_ban_site_success(admin_desc, result, initially_empty_file, "straylight.net 100 ADF\n");
+        }
+        // Before the fix, save() carried on with the null FILE*: fmt::print crashed on it for a permanent ban, and
+        // close() was given it for a temporary one. The ban still applies until the next reboot.
+        SECTION("permanent, ban file can't be written") {
+            Bans bans(std::make_unique<UnwritableDependencies>());
+            ArgParser args("straylight.net all");
+
+            const auto result = bans.ban_site(&admin, args, true);
+
+            CHECK(result);
+            CHECK(admin_desc.buffered_output() == "\n\rBans updated.\n\r");
+            CHECK(bans.check_ban("straylight.net", BanFlag::All));
+        }
+        SECTION("temporary, ban file can't be written") {
+            Bans bans(std::make_unique<UnwritableDependencies>());
+            ArgParser args("straylight.net all");
+
+            const auto result = bans.ban_site(&admin, args, false);
+
+            CHECK(result);
+            CHECK(bans.check_ban("straylight.net", BanFlag::All));
         }
     }
     SECTION("add with no site lists existing") {
