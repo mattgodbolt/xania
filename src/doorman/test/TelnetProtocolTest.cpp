@@ -131,6 +131,25 @@ TEST_CASE("Telnet protocol", "[TelnetProtocol]") {
                 REQUIRE_CALL(mock, on_terminal_size(0x1234, 0x4556));
                 tp.add_data(bytes{IAC, SB, TELOPT_NAWS, 0x12, 0x34, 0x45, 0x56, IAC, SE});
             }
+            // RFC 1073: a 255 byte in the sizes is sent doubled, as IAC IAC.
+            SECTION("a 255 byte, doubled") {
+                REQUIRE_CALL(mock, on_terminal_size(255, 80));
+                tp.add_data(bytes{IAC, SB, TELOPT_NAWS, 0, IAC, IAC, 0, 80, IAC, SE});
+            }
+            SECTION("every byte 255") {
+                REQUIRE_CALL(mock, on_terminal_size(0xffff, 0xffff));
+                tp.add_data(bytes{IAC, SB, TELOPT_NAWS, IAC, IAC, IAC, IAC, IAC, IAC, IAC, IAC, IAC, SE});
+            }
+            SECTION("a doubled 255 followed by a 240 byte, which isn't the end") {
+                REQUIRE_CALL(mock, on_terminal_size(255, 0xf000));
+                tp.add_data(bytes{IAC, SB, TELOPT_NAWS, 0, IAC, IAC, SE, 0, IAC, SE});
+                REQUIRE_CALL(mock, on_line("hi"));
+                tp.add_data(wrap("hi\n"));
+            }
+        }
+        SECTION("a terminal type with a 255 byte, doubled") {
+            REQUIRE_CALL(mock, on_terminal_type("x\xffy", false));
+            tp.add_data(bytes{IAC, SB, TELOPT_TTYPE, TELQUAL_IS, 'x', IAC, IAC, 'y', IAC, SE});
         }
         SECTION("ignore anything else") { tp.add_data(bytes{IAC, SB, TELOPT_BINARY, 0, 1, 2, 3, 4, 5, 6, 7, IAC, SE}); }
     }

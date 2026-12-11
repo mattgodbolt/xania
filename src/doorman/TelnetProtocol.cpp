@@ -113,12 +113,18 @@ static bool is_two_byte_command(byte b) {
 size_t TelnetProtocol::on_subcommand(gsl::span<const byte> command_sequence) {
     auto option_code = command_sequence[2];
     static constexpr auto outer_command_length = 3;
-    auto body = command_sequence.subspan(outer_command_length);
-    const std::array<byte, 2> iac_se = {IAC, SE};
-    auto iac_se_it = std::search(body.begin(), body.end(), iac_se.begin(), iac_se.end());
-    if (iac_se_it == body.end())
-        return 0;
-    body = body.subspan(0, std::distance(body.begin(), iac_se_it));
+    // The body runs to the IAC SE that ends it. Inside it a 255 data byte is sent doubled, as IAC IAC (RFC 854),
+    // so IAC IAC is one 255 and never the start of IAC SE.
+    std::vector<byte> body;
+    auto pos = static_cast<size_t>(outer_command_length);
+    for (;;) {
+        if (pos + 1 >= command_sequence.size())
+            return 0; // the IAC SE hasn't arrived yet
+        if (command_sequence[pos] == IAC && command_sequence[pos + 1] == SE)
+            break;
+        body.push_back(command_sequence[pos]);
+        pos += command_sequence[pos] == IAC && command_sequence[pos + 1] == IAC ? 2 : 1;
+    }
     switch (option_code) {
     case TELOPT_TTYPE:
         if (body.size() > 1) {
@@ -137,7 +143,7 @@ size_t TelnetProtocol::on_subcommand(gsl::span<const byte> command_sequence) {
         break;
     default: break;
     }
-    return outer_command_length + body.size() + iac_se.size();
+    return pos + 2; // up to and including the IAC SE
 }
 
 size_t TelnetProtocol::on_command(gsl::span<const byte> command_sequence) {
