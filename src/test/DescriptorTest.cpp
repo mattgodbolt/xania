@@ -82,8 +82,8 @@ TEST_CASE("Leaving the lobby tells doorman who is playing") {
     ch->name = "Bob";
     std::vector<std::tuple<PacketType, uint32_t, std::string>> sent;
     ALLOW_CALL(mock_mud, send_to_doorman(_, _))
-        .LR_SIDE_EFFECT(sent.emplace_back(_1->type, _1->channel,
-                                          std::string(static_cast<const char *>(_2), _1->nExtra)))
+        .LR_SIDE_EFFECT(
+            sent.emplace_back(_1->type, _1->channel, std::string(static_cast<const char *>(_2), _1->nExtra)))
         .RETURN(true);
 
     SECTION("on proceeding into the world") {
