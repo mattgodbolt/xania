@@ -302,7 +302,10 @@ void Char::set_title(std::string title) {
         return;
     }
 
-    if (!title.empty() && !ispunct(title[0]))
+    // Only punctuation that attaches to the word before it abuts the name ("Bob, the brave", "Bob's alt").
+    // Anything else, including brackets, quotes and colour codes, gets a space ("Bob (alt)").
+    static constexpr std::string_view abuts_name = ".,!?':;";
+    if (!title.empty() && abuts_name.find(title[0]) == std::string_view::npos)
         pcdata->title = fmt::format(" {}", title);
     else
         pcdata->title = std::move(title);

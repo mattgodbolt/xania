@@ -264,3 +264,31 @@ TEST_CASE("Character tests", "[Char]") {
         SECTION("true") { CHECK(bob.is_link_dead_pc()); }
     }
 }
+
+TEST_CASE("Setting a title", "[Char]") {
+    Char bob{mock_mud};
+    bob.name = "Bob";
+    bob.pcdata = std::make_unique<PcData>();
+    SECTION("words get a space after the name") {
+        bob.set_title("the Novice");
+        CHECK(bob.pcdata->title == " the Novice");
+    }
+    SECTION("punctuation that follows a word abuts the name") {
+        for (const auto *title : {".", ", the brave", "!", "?", "'s alt", ": the brave", "; the brave"}) {
+            INFO(title);
+            bob.set_title(title);
+            CHECK(bob.pcdata->title == title);
+        }
+    }
+    SECTION("other punctuation gets a space after the name") {
+        for (const auto *title : {"(moog's alt)", "[alt]", "\"the brave\"", "-=the brave=-", "|Rthe red|w"}) {
+            INFO(title);
+            bob.set_title(title);
+            CHECK(bob.pcdata->title == " "s + title);
+        }
+    }
+    SECTION("an empty title stays empty") {
+        bob.set_title("");
+        CHECK(bob.pcdata->title.empty());
+    }
+}
