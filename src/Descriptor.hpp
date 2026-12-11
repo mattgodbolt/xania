@@ -68,6 +68,8 @@ class Descriptor {
     Time login_time_;
 
     [[nodiscard]] std::optional<std::string> pop_raw();
+    // Tells doorman this connection now plays the named character, so it can log them back in after a reboot.
+    void tell_doorman_logged_in(const std::string &name) const noexcept;
 
 public:
     explicit Descriptor(uint32_t descriptor, Mud &mud);
@@ -144,10 +146,11 @@ public:
     void restart_lobby() noexcept;
 
     // During the lobby phase, if the Char is reconnecting and they have a Char in the world already,
-    // reconnect that Char with this Descriptor and set them Playing.
+    // reconnect that Char with this Descriptor and set them Playing. Doorman is told who is playing.
     void reconnect_from_lobby(Char *existing_char) noexcept;
 
-    // Advances the Descriptor from the lobby into Playing state, rescinding ownership of a Char.
+    // Advances the Descriptor from the lobby into Playing state, rescinding ownership of a Char. Doorman is told who
+    // is playing.
     std::unique_ptr<Char> proceed_from_lobby() noexcept;
 
     [[nodiscard]] Char *character() const noexcept { return character_; }

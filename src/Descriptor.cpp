@@ -314,9 +314,20 @@ void Descriptor::reconnect_from_lobby(Char *existing_char) noexcept {
     character(existing_char);
     existing_char->desc = this;
     existing_char->idle_timer_ticks = 0;
+    tell_doorman_logged_in(existing_char->name);
 }
 
 std::unique_ptr<Char> Descriptor::proceed_from_lobby() noexcept {
     state(DescriptorState::Playing);
+    if (guest_)
+        tell_doorman_logged_in(guest_->name);
     return std::move(guest_);
+}
+
+void Descriptor::tell_doorman_logged_in(const std::string &name) const noexcept {
+    Packet p;
+    p.type = PACKET_AUTHORIZED;
+    p.channel = channel_;
+    p.nExtra = name.size();
+    mud_.send_to_doorman(&p, name.c_str());
 }

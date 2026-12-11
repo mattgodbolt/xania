@@ -9,11 +9,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <memory>
+#include <string>
+#include <tuple>
 #include <utility>
+#include <vector>
 
 #include "MockMud.hpp"
 
 using namespace std::literals;
+using trompeloeil::_;
 
 namespace {
 
@@ -22,6 +26,7 @@ test::MockMud mock_mud{};
 }
 
 TEST_CASE("Descriptor tests") {
+    ALLOW_CALL(mock_mud, send_to_doorman(_, _)).RETURN(true);
     Descriptor desc{0, mock_mud};
     CHECK(desc.person() == nullptr);
     CHECK(desc.character() == nullptr);
@@ -70,6 +75,30 @@ TEST_CASE("Descriptor tests") {
         CHECK(ch->idle_timer_ticks == 0);
     }
 }
+TEST_CASE("Leaving the lobby tells doorman who is playing") {
+    Descriptor desc{7, mock_mud};
+    auto uch = std::make_unique<Char>(mock_mud);
+    auto *ch = uch.get();
+    ch->name = "Bob";
+    std::vector<std::tuple<PacketType, uint32_t, std::string>> sent;
+    ALLOW_CALL(mock_mud, send_to_doorman(_, _))
+        .LR_SIDE_EFFECT(sent.emplace_back(_1->type, _1->channel,
+                                          std::string(static_cast<const char *>(_2), _1->nExtra)))
+        .RETURN(true);
+
+    SECTION("on proceeding into the world") {
+        desc.enter_lobby(std::move(uch));
+        auto owned = desc.proceed_from_lobby();
+
+        CHECK(sent == std::vector{std::tuple{PACKET_AUTHORIZED, 7u, "Bob"s}});
+    }
+    SECTION("on reconnecting to a character already in the world") {
+        desc.reconnect_from_lobby(ch);
+
+        CHECK(sent == std::vector{std::tuple{PACKET_AUTHORIZED, 7u, "Bob"s}});
+    }
+}
+
 TEST_CASE("Descriptor pager") {
     Descriptor desc{0, mock_mud};
     auto uch = std::make_unique<Char>(mock_mud);

@@ -972,14 +972,6 @@ void MudImpl::nanny(Descriptor *d, std::string_view argument) {
         // The lobby phase is complete. The "world" takes ownership of the Char. Being on this list and in the playing
         // state means the Char exists in the world and is processed by the main update loop.
         char_list.emplace_back(d->proceed_from_lobby());
-        /* Moog: tell doorman we logged in OK */
-        {
-            Packet p;
-            p.type = PACKET_AUTHORIZED;
-            p.channel = d->channel();
-            p.nExtra = ch->name.size();
-            send_to_doorman(&p, ch->name.c_str());
-        }
 
         if (ch->level == 0) {
 
